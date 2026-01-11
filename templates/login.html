@@ -7,8 +7,8 @@
 {% set q_next = (qp.get("next") or "/capacitaciones") %}
 {% set q_json = (qp.get("json_mode") or "0") %}
 
-<div class="min-h-screen flex items-center justify-center bg-white">
-  <p class="text-gray-500 animate-pulse">Autenticando en Salchimonster...</p>
+<div class="min-h-screen flex items-center justify-center">
+  <p class="text-white animate-pulse">Autenticando en Salchimonster...</p>
 </div>
 
 <form id="autoLoginForm" action="/capacitaciones/login" method="POST" style="display: none;">
