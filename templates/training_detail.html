@@ -1,0 +1,1104 @@
+{# templates/training_detail.html #}
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+        .logo { height: 3rem; }
+  .fade-in-up { animation: fadeInUp 0.4s ease-out; }
+  @keyframes fadeInUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .scale-in { animation: scaleIn 0.2s ease-out; }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+
+  /* Custom Scrollbar para la lista de participantes */
+  .custom-scroll::-webkit-scrollbar { width: 6px; }
+  .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+  .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+</style>
+
+<div class="max-w-7xl mx-auto animate-fade-in">
+
+  <!-- Breadcrumb -->
+  <nav class="flex mb-6 text-sm font-medium text-text-muted" aria-label="Breadcrumb">
+    <ol class="flex items-center space-x-2">
+      <li><a href="/capacitaciones/dashboard" class="hover:text-primary transition-colors"><i class="bi bi-house-door-fill"></i></a></li>
+      <li><span class="text-dark-border">/</span></li>
+      {% if is_admin %}
+      <li><a href="/capacitaciones/admin/manager" class="hover:text-primary transition-colors">Gestión</a></li>
+      <li><span class="text-dark-border">/</span></li>
+      {% endif %}
+      <li><span class="text-text-main font-bold truncate max-w-xs">{{ training.title }}</span></li>
+    </ol>
+  </nav>
+
+  <!-- Header -->
+  <div class="bg-dark-card rounded-2xl border border-dark-border p-6 mb-8 relative overflow-hidden shadow-lg shadow-black/20">
+    <div class="absolute top-0 right-0 -mt-4 -mr-4 w-64 h-64 bg-primary/10 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+
+    <div class="relative md:flex md:items-start md:justify-between z-10">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="inline-flex items-center px-3 py-1 rounded-md text-xs font-bold uppercase tracking-wide border
+            {% if training.status == 'PROGRAMADA' %}bg-blue-500/10 text-blue-400 border-blue-500/20 shadow-[0_0_10px_rgba(59,130,246,0.1)]
+            {% elif training.status == 'COMPLETADA' %}bg-green-500/10 text-green-400 border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.1)]
+            {% elif training.status == 'CANCELADA' %}bg-red-500/10 text-red-400 border-red-500/20
+            {% else %}bg-gray-500/10 text-gray-400 border-gray-500/20{% endif %}">
+            {{ training.status }}
+          </span>
+          <span class="text-sm text-text-muted font-medium tracking-wide flex items-center gap-1">
+            <i class="bi bi-hash"></i> {{ training.thematic }}
+          </span>
+        </div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold text-text-main leading-tight mb-2">{{ training.title }}</h1>
+      </div>
+
+      {% if is_admin %}
+      <div class="mt-4 flex md:mt-0 md:ml-4 gap-2">
+        <button onclick="openInviteModal()" class="group inline-flex items-center px-5 py-2.5 border border-primary/30 rounded-xl shadow-sm text-sm font-bold text-white bg-primary hover:bg-primary-hover transition-all">
+          <i class="bi bi-person-plus-fill mr-2 group-hover:scale-110 transition-transform"></i> Invitar
+        </button>
+
+        <button onclick="openEditModal()" class="group inline-flex items-center px-5 py-2.5 border border-dark-border rounded-xl shadow-sm text-sm font-bold text-text-muted bg-dark-body hover:bg-dark-body/80 hover:text-primary hover:border-primary/50 transition-all">
+          <i class="bi bi-pencil-square mr-2 group-hover:scale-110 transition-transform"></i> Editar
+        </button>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+
+    <!-- LEFT -->
+    <div class="lg:col-span-2 space-y-8">
+
+      <!-- Info -->
+      <div class="bg-dark-card shadow-lg rounded-2xl border border-dark-border overflow-hidden">
+        <div class="px-6 py-4 border-b border-dark-border bg-dark-body/30">
+          <h3 class="text-lg font-bold text-text-main flex items-center gap-2">
+            <i class="bi bi-info-circle-fill text-primary"></i> Información de la Sesión
+          </h3>
+        </div>
+
+        <div class="p-6 space-y-6">
+          <div class="flex items-start">
+            <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-dark-body border border-dark-border flex items-center justify-center text-primary shadow-inner">
+              <i class="bi bi-calendar-event text-lg"></i>
+            </div>
+            <div class="ml-4">
+              <p class="text-xs font-bold text-text-muted uppercase tracking-wider">Fecha y Hora</p>
+              <p class="text-lg text-text-main font-semibold js-date-long" data-ts="{{ training.start_ts }}"></p>
+              <p class="text-sm text-primary font-medium js-time-ago" data-ts="{{ training.start_ts }}"></p>
+            </div>
+          </div>
+
+          {% if training.meet_url %}
+          <div class="flex items-start p-4 bg-primary/5 rounded-xl border border-primary/20">
+            <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+              <i class="bi bi-camera-video-fill text-lg"></i>
+            </div>
+            <div class="ml-4 w-full">
+              <p class="text-sm font-bold text-text-main uppercase tracking-wider mb-1">Sala Virtual Disponible</p>
+              <div class="flex flex-col sm:flex-row gap-3 mt-2">
+                <a href="{{ training.meet_url }}" target="_blank"
+                   class="flex-1 inline-flex justify-center items-center px-4 py-2.5 border border-transparent text-sm font-bold rounded-lg text-white bg-primary hover:bg-primary-hover shadow-lg shadow-primary/20 transition-all transform hover:-translate-y-0.5">
+                  <i class="bi bi-box-arrow-up-right mr-2"></i> Unirse a la Reunión
+                </a>
+                <button onclick="UI.copyToClipboard('{{ training.meet_url }}')"
+                        class="flex-none inline-flex justify-center items-center px-4 py-2.5 border border-dark-border text-sm font-semibold rounded-lg text-text-main bg-dark-body hover:bg-dark-body/80 transition-colors">
+                  <i class="bi bi-clipboard mr-2"></i> Copiar Link
+                </button>
+              </div>
+            </div>
+          </div>
+          {% else %}
+            {% if training.meet_required %}
+            <div class="flex items-start opacity-60">
+              <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-dark-body border border-dark-border flex items-center justify-center text-text-muted">
+                <i class="bi bi-camera-video-off text-lg"></i>
+              </div>
+              <div class="ml-4 pt-2">
+                <p class="text-sm font-medium text-text-muted">Enlace de reunión pendiente por asignar.</p>
+              </div>
+            </div>
+            {% endif %}
+          {% endif %}
+
+          <div class="flex items-start pt-4 border-t border-dark-border">
+            <div class="flex-shrink-0 w-10 h-10 rounded-lg bg-dark-body border border-dark-border flex items-center justify-center text-text-muted">
+              <i class="bi bi-text-paragraph text-lg"></i>
+            </div>
+            <div class="ml-4 w-full">
+              <p class="text-xs font-bold text-text-muted uppercase tracking-wider mb-1">Descripción</p>
+              <div class="text-base text-text-main leading-relaxed">
+                {{ training.description or 'No hay descripción adicional disponible.' }}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Attendance -->
+      <div class="bg-dark-card shadow-lg rounded-2xl border border-dark-border overflow-hidden">
+        <div class="px-6 py-4 border-b border-dark-border bg-dark-body/30 flex justify-between items-center">
+          <h3 class="text-lg font-bold text-text-main flex items-center gap-2">
+            <i class="bi bi-qr-code-scan text-primary"></i> Registro de Asistencia
+          </h3>
+          {% if attendance_marked %}
+          <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold bg-green-500/10 text-green-400 border border-green-500/20 shadow-[0_0_10px_rgba(34,197,94,0.2)]">
+            <i class="bi bi-check-circle-fill mr-1.5"></i> CONFIRMADO
+          </span>
+          {% endif %}
+        </div>
+
+        <div class="p-8">
+          {% if attendance_marked %}
+            <div class="text-center">
+              <div class="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-green-500/10 mb-4 animate-bounce border border-green-500/30">
+                <i class="bi bi-award-fill text-4xl text-green-400"></i>
+              </div>
+              <h3 class="text-xl font-bold text-text-main">¡Asistencia Registrada!</h3>
+              <p class="text-text-muted mt-2">Tu participación ha sido guardada correctamente.</p>
+            </div>
+          {% else %}
+            {% if training.status == 'CANCELADA' %}
+              <div class="text-center p-6 bg-red-500/5 rounded-xl border border-red-500/10">
+                <i class="bi bi-slash-circle text-red-400 text-3xl mb-2"></i>
+                <p class="text-red-400 font-medium">Esta capacitación ha sido cancelada.</p>
+              </div>
+            {% else %}
+              <div class="max-w-sm mx-auto">
+                <label class="block text-sm font-semibold text-text-muted mb-3 text-center">Ingresa el código compartido en la sesión:</label>
+                <div class="relative rounded-md shadow-sm group">
+                  <input type="text" id="attendanceCode" placeholder="CÓDIGO"
+                         class="block w-full pr-24 bg-dark-body border-dark-border rounded-xl focus:ring-primary focus:border-primary text-center tracking-[0.2em] text-xl font-mono uppercase h-12 text-white placeholder-gray-600 transition-colors">
+                  <button onclick="markAttendance()" class="absolute inset-y-0 right-0 px-4 flex items-center bg-primary hover:bg-primary-hover text-white rounded-r-xl font-medium transition-colors border border-l-0 border-primary">
+                    Enviar
+                  </button>
+                </div>
+                <p class="text-xs text-center text-text-muted mt-3 opacity-60">Solicita el código al instructor si no lo tienes.</p>
+              </div>
+            {% endif %}
+          {% endif %}
+
+          {% if is_admin %}
+          <div class="mt-8 pt-6 border-t border-dark-border">
+            <div class="bg-dark-body rounded-xl p-4 border border-dark-border flex items-center justify-between">
+              <div>
+                <p class="text-[10px] text-primary font-bold uppercase tracking-wider">Zona Admin</p>
+                <p class="text-sm font-medium text-text-main mt-0.5">Gestión de Código</p>
+              </div>
+              <button onclick="rotateCode()" class="px-3 py-1.5 bg-dark-card hover:bg-dark-border rounded-lg text-xs font-bold text-text-muted hover:text-white transition-colors border border-dark-border">
+                <i class="bi bi-arrow-repeat mr-1"></i> Generar Nuevo
+              </button>
+            </div>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Materials -->
+      <div class="bg-dark-card shadow-lg rounded-2xl border border-dark-border overflow-hidden">
+        <div class="px-6 py-4 border-b border-dark-border bg-dark-body/30 flex justify-between items-center">
+          <h3 class="text-lg font-bold text-text-main flex items-center gap-2">
+            <i class="bi bi-folder-fill text-primary"></i> Materiales
+          </h3>
+          {% if is_admin %}
+          <button onclick="document.getElementById('fileUpload').click()" class="text-sm font-bold text-primary hover:text-white bg-primary/10 hover:bg-primary px-3 py-1.5 rounded-lg transition-colors border border-primary/20 hover:border-primary">
+            <i class="bi bi-cloud-upload-fill mr-1"></i> Subir
+          </button>
+          <input type="file" id="fileUpload" class="hidden" onchange="uploadMaterial(this)">
+          {% endif %}
+        </div>
+
+        <ul class="divide-y divide-dark-border">
+          {% for m in training.materials %}
+          <li class="px-6 py-4 flex items-center justify-between hover:bg-dark-body/50 transition-colors group">
+            <div class="flex items-center min-w-0">
+              <div class="h-10 w-10 rounded-lg bg-dark-body border border-dark-border flex items-center justify-center text-yellow-500 mr-4">
+                <i class="bi bi-file-earmark-text-fill text-lg"></i>
+              </div>
+              <div class="min-w-0">
+                <a href="{{ m.url }}" target="_blank" class="text-sm font-semibold text-text-main hover:text-primary truncate block">
+                  {{ m.original_name }}
+                </a>
+                <p class="text-xs text-text-muted">
+                  {{ (m.size / 1024) | round(1) }} KB • <span class="js-date-short" data-ts="{{ m.uploaded_at }}"></span>
+                </p>
+              </div>
+            </div>
+            {% if is_admin %}
+            <button onclick="deleteMaterial('{{ m.id }}')" class="p-2 text-text-muted hover:text-danger hover:bg-danger-soft rounded-lg transition-all opacity-0 group-hover:opacity-100">
+              <i class="bi bi-trash-fill"></i>
+            </button>
+            {% endif %}
+          </li>
+          {% else %}
+          <li class="px-6 py-10 text-center text-text-muted text-sm flex flex-col items-center">
+            <i class="bi bi-folder2-open text-2xl mb-2 opacity-30"></i>
+            No hay archivos disponibles.
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="space-y-8">
+
+      <!-- Participants -->
+      <div class="bg-dark-card shadow-lg rounded-2xl border border-dark-border overflow-hidden sticky top-24">
+        <div class="px-6 py-4 border-b border-dark-border bg-dark-body/30 flex items-center justify-between">
+          <h3 class="text-lg font-bold text-text-main flex items-center gap-2">
+            <i class="bi bi-people-fill text-primary"></i> Participantes
+          </h3>
+
+          {% if is_admin %}
+          <button onclick="openInviteModal()"
+                  class="text-xs font-bold text-primary hover:text-white bg-primary/10 hover:bg-primary px-3 py-1.5 rounded-lg transition-colors border border-primary/20 hover:border-primary">
+            <i class="bi bi-person-plus-fill mr-1"></i> Invitar
+          </button>
+          {% endif %}
+        </div>
+
+        <div class="p-6 border-b border-dark-border">
+          <div class="flex items-end justify-between mb-2">
+            <span class="text-sm text-text-muted font-medium">Tasa de Asistencia</span>
+            <span class="text-2xl font-bold text-text-main">
+              {{ attendance|length }}<span class="text-sm text-text-muted font-normal">/{{ invited_users|length }}</span>
+            </span>
+          </div>
+          <div class="w-full bg-dark-body rounded-full h-2 border border-dark-border">
+            <div class="bg-gradient-to-r from-primary to-purple-400 h-full rounded-full transition-all duration-1000 relative"
+                 style="width: {{ ((attendance|length) / (invited_users|length) * 100) if (invited_users|length) > 0 else 0 }}%">
+              <div class="absolute inset-0 bg-white/20 animate-pulse rounded-full"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="max-h-[600px] overflow-y-auto custom-scroll">
+          <ul class="divide-y divide-dark-border">
+            {% for u in invited_users %}
+            {% set did_attend = false %}
+            {% for a in attendance %}
+              {% if a.user_id == u.id %}{% set did_attend = true %}{% endif %}
+            {% endfor %}
+
+            <li class="px-6 py-3.5 flex items-center justify-between hover:bg-dark-body/50 group transition-colors">
+              <div class="flex items-center min-w-0 flex-1">
+                <div class="h-9 w-9 rounded-full bg-dark-body flex items-center justify-center text-xs font-bold text-primary mr-3 border border-dark-border shadow-sm">
+                  {{ u.display_name[:2] | upper }}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold text-text-main truncate flex items-center gap-1">
+                    {{ u.display_name }}
+                    {% if u.role in ['ADMIN', 'MANAGER'] %}
+                    <i class="bi bi-star-fill text-[10px] text-yellow-500" title="Administrador"></i>
+                    {% endif %}
+                  </p>
+                  <p class="text-xs text-text-muted truncate">
+                    {{ u.position or u.role }}{% if u.site_name %} • {{ u.site_name }}{% endif %}
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex items-center ml-2 gap-2">
+                {% if did_attend %}
+                <span class="w-2.5 h-2.5 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.6)]" title="Asistió"></span>
+                {% else %}
+                <span class="w-2.5 h-2.5 rounded-full bg-dark-border border border-text-muted/30" title="Pendiente"></span>
+                {% endif %}
+
+                {% if is_admin %}
+              <button
+                onclick="uninviteOne('{{ u.id }}', {{ u.display_name|tojson }})"
+                class="text-text-muted hover:text-danger p-1.5 rounded hover:bg-danger/10 transition-all opacity-0 group-hover:opacity-100"
+                title="Quitar invitación">
+                <i class="bi bi-person-dash-fill"></i>
+                </button>
+                {% endif %}
+              </div>
+            </li>
+            {% else %}
+            <li class="px-6 py-12 text-center text-text-muted text-sm">
+              <i class="bi bi-person-x text-2xl mb-2 opacity-30 block"></i>
+              Lista vacía
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div id="confirmModal" class="hidden fixed z-[60] inset-0 overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+  <div class="flex items-center justify-center min-h-screen px-4 text-center">
+    <div class="fixed inset-0 bg-dark-body/90 transition-opacity backdrop-blur-sm"></div>
+    <div class="relative inline-block bg-dark-card border border-dark-border rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:max-w-sm w-full scale-in p-6">
+      <div class="text-center">
+        <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-yellow-500/10 mb-4 border border-yellow-500/20">
+          <i class="bi bi-exclamation-triangle-fill text-yellow-500 text-xl"></i>
+        </div>
+        <h3 class="text-lg leading-6 font-bold text-text-main" id="confirmTitle">Confirmar Acción</h3>
+        <div class="mt-2">
+          <p class="text-sm text-text-muted" id="confirmMsg">¿Estás seguro?</p>
+        </div>
+      </div>
+      <div class="mt-6 flex gap-3">
+        <button type="button" id="btnConfirmCancel" class="flex-1 bg-dark-body border border-dark-border rounded-xl py-2 px-4 text-sm font-semibold text-text-muted hover:text-white hover:border-text-muted transition-colors focus:outline-none">
+          Cancelar
+        </button>
+        <button type="button" id="btnConfirmYes" class="flex-1 bg-primary border border-transparent rounded-xl py-2 px-4 text-sm font-semibold text-white hover:bg-primary-hover focus:outline-none shadow-lg shadow-primary/20">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Info modal -->
+<div id="infoModal" class="hidden fixed z-[60] inset-0 overflow-y-auto">
+  <div class="flex items-center justify-center min-h-screen px-4 text-center">
+    <div class="fixed inset-0 bg-dark-body/90 transition-opacity backdrop-blur-sm" onclick="UI.closeInfo()"></div>
+    <div class="relative inline-block bg-dark-card border border-dark-border rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:max-w-sm w-full scale-in p-6">
+      <div class="text-center">
+        <h3 class="text-xl font-bold text-text-main mb-2" id="infoTitle">Información</h3>
+        <div class="bg-dark-body rounded-xl p-4 border border-dark-border mb-4">
+          <p class="text-2xl font-mono font-bold text-primary tracking-widest break-all" id="infoContent">...</p>
+        </div>
+        <p class="text-sm text-text-muted mb-6">Comparte este código con los asistentes.</p>
+        <button onclick="UI.closeInfo()" class="w-full bg-primary text-white rounded-xl py-3 font-bold hover:bg-primary-hover transition-colors shadow-lg shadow-primary/20">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if is_admin %}
+<!-- Edit modal -->
+<div id="editModal" class="hidden fixed z-50 inset-0 overflow-y-auto">
+  <div class="flex items-center justify-center min-h-screen px-4 text-center">
+    <div class="fixed inset-0 bg-dark-body/90 transition-opacity backdrop-blur-sm" onclick="closeEditModal()"></div>
+    <div class="relative inline-block bg-dark-card border border-dark-border rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:max-w-lg w-full scale-in">
+      <div class="bg-dark-body/50 px-6 py-4 border-b border-dark-border flex justify-between items-center">
+        <h3 class="text-lg font-bold text-text-main">Editar Capacitación</h3>
+        <button onclick="closeEditModal()" class="text-text-muted hover:text-white transition-colors"><i class="bi bi-x-lg text-lg"></i></button>
+      </div>
+
+      <form id="editForm" onsubmit="updateTraining(event)">
+        <input type="hidden" name="training_id" value="{{ training.id }}">
+        <div class="px-6 py-6 space-y-5">
+          <div>
+            <label class="block text-xs font-bold text-text-muted uppercase tracking-wide mb-1">Título</label>
+            <input type="text" name="title" value="{{ training.title }}" required
+                   class="block w-full bg-dark-body border border-dark-border text-white rounded-lg shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-text-muted uppercase tracking-wide mb-1">Temática</label>
+            <input type="text" name="thematic" value="{{ training.thematic }}"
+                   class="block w-full bg-dark-body border border-dark-border text-white rounded-lg shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5">
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-text-muted uppercase tracking-wide mb-1">Estado</label>
+              <select name="status" class="block w-full bg-dark-body border border-dark-border text-white rounded-lg shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5">
+                <option value="PROGRAMADA" {% if training.status == 'PROGRAMADA' %}selected{% endif %}>PROGRAMADA</option>
+                <option value="COMPLETADA" {% if training.status == 'COMPLETADA' %}selected{% endif %}>COMPLETADA</option>
+                <option value="CANCELADA" {% if training.status == 'CANCELADA' %}selected{% endif %}>CANCELADA</option>
+                <option value="APLAZADA" {% if training.status == 'APLAZADA' %}selected{% endif %}>APLAZADA</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-text-muted uppercase tracking-wide mb-1">Enlace Meet</label>
+              <input type="url" name="meet_url" value="{{ training.meet_url }}" placeholder="https://..."
+                     class="block w-full bg-dark-body border border-dark-border text-white rounded-lg shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5">
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-text-muted uppercase tracking-wide mb-1">Descripción</label>
+            <textarea name="description" rows="3"
+                      class="block w-full bg-dark-body border border-dark-border text-white rounded-lg shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5">{{ training.description }}</textarea>
+          </div>
+        </div>
+        <div class="bg-dark-body/50 px-6 py-4 flex flex-row-reverse border-t border-dark-border gap-3">
+          <button type="submit" class="w-full inline-flex justify-center rounded-xl border border-transparent shadow-lg shadow-primary/20 px-4 py-2 bg-primary text-base font-bold text-white hover:bg-primary-hover focus:outline-none sm:w-auto sm:text-sm transition-all">
+            Guardar Cambios
+          </button>
+          <button type="button" onclick="closeEditModal()" class="mt-3 w-full inline-flex justify-center rounded-xl border border-dark-border shadow-sm px-4 py-2 bg-dark-card text-base font-bold text-text-muted hover:text-white hover:bg-dark-border focus:outline-none sm:mt-0 sm:w-auto sm:text-sm transition-all">
+            Cancelar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Invite modal -->
+<div id="inviteModal" class="hidden fixed z-[70] inset-0 overflow-y-auto">
+  <div class="flex items-center justify-center min-h-screen px-4 text-center">
+    <div class="fixed inset-0 bg-dark-body/90 transition-opacity backdrop-blur-sm" onclick="closeInviteModal()"></div>
+
+    <div class="relative inline-block bg-dark-card border border-dark-border rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:max-w-3xl w-full scale-in">
+      <div class="bg-dark-body/50 px-6 py-4 border-b border-dark-border flex justify-between items-center">
+        <div>
+          <h3 class="text-lg font-bold text-text-main flex items-center gap-2">
+            <i class="bi bi-person-plus-fill text-primary"></i> Invitar participantes
+          </h3>
+          <p class="text-xs text-text-muted mt-1">Invita por sede, por rol, o seleccionando personas individualmente.</p>
+        </div>
+        <button onclick="closeInviteModal()" class="text-text-muted hover:text-white transition-colors">
+          <i class="bi bi-x-lg text-lg"></i>
+        </button>
+      </div>
+
+      <div class="px-6 py-5 space-y-4">
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="md:col-span-5">
+            <label class="block text-[10px] text-text-muted font-bold uppercase tracking-wider mb-1">Buscar</label>
+            <div class="relative">
+              <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"></i>
+              <input id="invSearch" type="text" placeholder="Nombre, cédula, cargo..."
+                     class="pl-9 block w-full bg-dark-body border border-dark-border text-white rounded-xl shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5"
+                     oninput="InviteUI.applyFilters()">
+            </div>
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-[10px] text-text-muted font-bold uppercase tracking-wider mb-1">Sede</label>
+            <select id="invSite" class="block w-full bg-dark-body border border-dark-border text-white rounded-xl shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5"
+                    onchange="InviteUI.applyFilters()">
+              <option value="">Todas</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-3">
+            <label class="block text-[10px] text-text-muted font-bold uppercase tracking-wider mb-1">Rol / Cargo</label>
+            <select id="invRole" class="block w-full bg-dark-body border border-dark-border text-white rounded-xl shadow-sm focus:ring-primary focus:border-primary sm:text-sm p-2.5"
+                    onchange="InviteUI.applyFilters()">
+              <option value="">Todos</option>
+            </select>
+          </div>
+
+          <div class="md:col-span-1 flex items-end">
+            <label class="inline-flex items-center gap-2 text-xs text-text-muted font-semibold select-none">
+              <input id="invOnlyNotInvited" type="checkbox" class="accent-primary" onchange="InviteUI.applyFilters()">
+              <span class="whitespace-nowrap">No invitados</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Bulk actions -->
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 bg-dark-body rounded-xl p-4 border border-dark-border">
+          <div class="flex items-center gap-2">
+            <button onclick="InviteUI.selectAllVisible()" class="px-3 py-2 rounded-lg text-xs font-bold border border-dark-border bg-dark-card text-text-muted hover:text-white hover:bg-dark-border transition-colors">
+              <i class="bi bi-check2-square mr-1"></i> Seleccionar visibles
+            </button>
+            <button onclick="InviteUI.clearSelection()" class="px-3 py-2 rounded-lg text-xs font-bold border border-dark-border bg-dark-card text-text-muted hover:text-white hover:bg-dark-border transition-colors">
+              <i class="bi bi-x-square mr-1"></i> Limpiar
+            </button>
+
+            <span class="text-xs text-text-muted ml-2">
+              Seleccionados: <b class="text-text-main" id="invSelectedCount">0</b>
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="InviteUI.inviteSelected()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-primary text-white hover:bg-primary-hover transition-colors shadow-lg shadow-primary/20">
+              <i class="bi bi-person-check-fill mr-1"></i> Invitar seleccionados
+            </button>
+            <button onclick="InviteUI.uninviteSelected()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-dark-card text-danger border border-danger/30 hover:bg-danger/10 transition-colors">
+              <i class="bi bi-person-dash-fill mr-1"></i> Desinvitar seleccionados
+            </button>
+          </div>
+        </div>
+
+        <!-- List -->
+        <div class="border border-dark-border rounded-2xl overflow-hidden">
+          <div class="px-4 py-3 bg-dark-body/40 border-b border-dark-border flex items-center justify-between">
+            <p class="text-sm font-bold text-text-main">Personas</p>
+            <p class="text-xs text-text-muted">
+              Mostrando <span id="invShowingCount">0</span>
+            </p>
+          </div>
+
+          <div class="max-h-[420px] overflow-y-auto custom-scroll bg-dark-card">
+            <ul id="inviteUsersList" class="divide-y divide-dark-border">
+              <li class="px-6 py-8 text-center text-text-muted text-sm">
+                <i class="bi bi-arrow-repeat text-2xl mb-2 opacity-40 block"></i>
+                Cargando usuarios...
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button onclick="closeInviteModal()" class="px-4 py-2 rounded-xl text-sm font-bold border border-dark-border bg-dark-card text-text-muted hover:text-white hover:bg-dark-border transition-colors">
+            Cerrar
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Toast -->
+<div id="toastContainer" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none"></div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const TRAINING_ID = "{{ training.id }}";
+  const INVITED_USER_IDS = {% if training.invited_user_ids %}{{ training.invited_user_ids|tojson }}{% else %}[]{% endif %};
+
+  // --- UI HELPERS (Dark Styled) ---
+  const UI = {
+    toast: (msg, type='success') => {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const bgColor = type==='success' ? 'bg-dark-card border border-green-500/30' : 'bg-dark-card border border-red-500/30';
+      const iconColor = type==='success' ? 'text-green-400' : 'text-red-400';
+
+      toast.className = `pointer-events-auto transform transition-all duration-500 translate-y-10 opacity-0
+        ${bgColor} text-text-main shadow-2xl rounded-xl p-4 flex items-center gap-4 min-w-[320px] backdrop-blur-md`;
+
+      const icon = type==='success'
+        ? '<i class="bi bi-check-circle-fill text-xl ' + iconColor + '"></i>'
+        : '<i class="bi bi-x-circle-fill text-xl ' + iconColor + '"></i>';
+
+      toast.innerHTML = `${icon}<span class="font-semibold text-sm">${msg}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-10', 'opacity-0');
+        setTimeout(() => toast.remove(), 500);
+      }, 3500);
+    },
+
+    confirm: (title, msg, onConfirm) => {
+      const modal = document.getElementById('confirmModal');
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMsg').textContent = msg;
+
+      const btnYes = document.getElementById('btnConfirmYes');
+      const btnNo = document.getElementById('btnConfirmCancel');
+
+      const newYes = btnYes.cloneNode(true);
+      const newNo = btnNo.cloneNode(true);
+      btnYes.parentNode.replaceChild(newYes, btnYes);
+      btnNo.parentNode.replaceChild(newNo, btnNo);
+
+      newYes.addEventListener('click', () => {
+        modal.classList.add('hidden');
+        onConfirm();
+      });
+      newNo.addEventListener('click', () => modal.classList.add('hidden'));
+
+      modal.classList.remove('hidden');
+    },
+
+    showInfo: (title, content) => {
+      document.getElementById('infoTitle').textContent = title;
+      document.getElementById('infoContent').textContent = content;
+      document.getElementById('infoModal').classList.remove('hidden');
+    },
+
+    closeInfo: () => document.getElementById('infoModal').classList.add('hidden'),
+
+    copyToClipboard: (text) => {
+      navigator.clipboard.writeText(text).then(() => UI.toast("Enlace copiado al portapapeles"));
+    }
+  };
+
+  // --- INIT ---
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll('.js-date-long').forEach(el => {
+      const ts = parseFloat(el.getAttribute('data-ts')) * 1000;
+      if(ts > 0) {
+        const d = new Date(ts);
+        el.textContent = d.toLocaleDateString('es-CO', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+          hour: '2-digit', minute: '2-digit'
+        });
+      } else el.textContent = "Fecha por definir";
+    });
+
+    document.querySelectorAll('.js-date-short').forEach(el => {
+      const ts = parseFloat(el.getAttribute('data-ts')) * 1000;
+      if(ts > 0) el.textContent = new Date(ts).toLocaleDateString('es-CO');
+    });
+
+    document.querySelectorAll('.js-time-ago').forEach(el => {
+      const ts = parseFloat(el.getAttribute('data-ts')) * 1000;
+      if(ts > 0) {
+        const diff = new Date().getTime() - ts;
+        const days = Math.floor(diff / 86400000);
+        if(days === 0) el.textContent = "Hoy";
+        else if(days > 0) el.textContent = `Hace ${days} días`;
+        else el.textContent = `Faltan ${Math.abs(days)} días`;
+      }
+    });
+  });
+
+  // --- Attendance ---
+  async function markAttendance() {
+    const code = document.getElementById('attendanceCode').value.trim();
+    if(!code) return UI.toast("Debes escribir el código", "error");
+
+    try {
+      const res = await fetch(`/capacitaciones/api/t/${TRAINING_ID}/attendance/mark`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ code })
+      });
+      const json = await res.json();
+
+      if(res.ok) {
+        UI.toast("¡Asistencia Registrada Correctamente!");
+        setTimeout(() => location.reload(), 1500);
+      } else {
+        UI.toast(json.detail || "Código incorrecto", "error");
+      }
+    } catch(e) { UI.toast("Error de conexión", "error"); }
+  }
+
+  {% if is_admin %}
+  // --- Admin: rotate code ---
+  function rotateCode() {
+    UI.confirm(
+      "Generar Nuevo Código",
+      "El código anterior dejará de funcionar inmediatamente. ¿Continuar?",
+      async () => {
+        try {
+          const res = await fetch(`/capacitaciones/admin/trainings/${TRAINING_ID}/attendance_code/rotate`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+          });
+          const json = await res.json();
+          if(res.ok) UI.showInfo("Nuevo Código Generado", json.attendance_code);
+          else UI.toast("Error al generar", "error");
+        } catch(e) { UI.toast("Error de conexión", "error"); }
+      }
+    );
+  }
+
+  // --- Admin: materials ---
+  async function uploadMaterial(input) {
+    if(input.files.length === 0) return;
+    const file = input.files[0];
+    const formData = new FormData();
+    formData.append("file", file);
+
+    UI.toast("Subiendo archivo...", "success");
+
+    try {
+      const res = await fetch(`/capacitaciones/admin/trainings/${TRAINING_ID}/materials`, {
+        method: 'POST',
+        body: formData
+      });
+      if(res.ok) {
+        UI.toast("Archivo guardado con éxito");
+        setTimeout(() => location.reload(), 800);
+      } else {
+        UI.toast("Error al subir", "error");
+      }
+    } catch(e) { UI.toast("Error de conexión", "error"); }
+  }
+
+  function deleteMaterial(attId) {
+    UI.confirm("Borrar Archivo", "¿Estás seguro de eliminar este material?", async () => {
+      try {
+        const res = await fetch(`/capacitaciones/admin/trainings/${TRAINING_ID}/materials/delete`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ attachment_id: attId })
+        });
+        if(res.ok) location.reload();
+        else UI.toast("Error al borrar", "error");
+      } catch(e) { UI.toast("Error de conexión", "error"); }
+    });
+  }
+
+  // --- Admin: edit modal ---
+  function openEditModal() { document.getElementById('editModal').classList.remove('hidden'); }
+  function closeEditModal() { document.getElementById('editModal').classList.add('hidden'); }
+
+  async function updateTraining(e) {
+    e.preventDefault();
+    const form = e.target;
+    const btn = form.querySelector('button[type="submit"]');
+    const oldText = btn.innerText;
+    btn.innerText = "Guardando...";
+    btn.disabled = true;
+
+    const data = {
+      training_id: TRAINING_ID,
+      title: form.title.value,
+      thematic: form.thematic.value,
+      status: form.status.value,
+      meet_url: form.meet_url.value,
+      description: form.description.value
+    };
+
+    try {
+      const res = await fetch('/capacitaciones/admin/trainings/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(data)
+      });
+      if(res.ok) {
+        UI.toast("Cambios guardados");
+        setTimeout(() => location.reload(), 800);
+      } else {
+        UI.toast("Error al guardar", "error");
+        btn.innerText = oldText;
+        btn.disabled = false;
+      }
+    } catch(e) {
+      UI.toast("Error de conexión", "error");
+      btn.innerText = oldText;
+      btn.disabled = false;
+    }
+  }
+
+  // --- Admin: uninvite one (from sidebar list) ---
+  function uninviteOne(userId, userName) {
+    UI.confirm(
+      "Quitar invitación",
+      `¿Deseas quitar la invitación a ${userName}? (Se eliminará también su asistencia si la tenía)`,
+      async () => {
+        try {
+          const res = await fetch('/capacitaciones/admin/trainings/uninvite', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ training_id: TRAINING_ID, user_ids: [userId] })
+          });
+          if(res.ok) {
+            UI.toast("Invitación removida");
+            setTimeout(() => location.reload(), 600);
+          } else {
+            const json = await res.json().catch(() => ({}));
+            UI.toast(json.detail || "Error", "error");
+          }
+        } catch(e) { UI.toast("Error de conexión", "error"); }
+      }
+    );
+  }
+
+  // --- Admin: invite modal state & logic ---
+  const InviteUI = {
+    allUsers: [],
+    filtered: [],
+    selected: new Set(),
+    invited: new Set((INVITED_USER_IDS || []).map(x => String(x))),
+
+    open: async () => {
+      document.getElementById('inviteModal').classList.remove('hidden');
+      if (InviteUI.allUsers.length === 0) {
+        await InviteUI.loadUsers();
+        InviteUI.populateFilters();
+      }
+      InviteUI.applyFilters();
+    },
+
+    close: () => {
+      document.getElementById('inviteModal').classList.add('hidden');
+    },
+
+    loadUsers: async () => {
+      const list = document.getElementById('inviteUsersList');
+      list.innerHTML = `
+        <li class="px-6 py-8 text-center text-text-muted text-sm">
+          <i class="bi bi-arrow-repeat text-2xl mb-2 opacity-40 block animate-spin"></i>
+          Cargando usuarios...
+        </li>
+      `;
+
+      try {
+        const res = await fetch('/capacitaciones/admin/users', { method: 'GET' });
+        const json = await res.json();
+
+        if(!res.ok) throw new Error(json.detail || 'No se pudieron cargar usuarios');
+
+        // Solo activos + NO admins/managers (ya lo haces en manager, pero aquí lo filtramos por seguridad)
+        const raw = Array.isArray(json.users) ? json.users : [];
+        InviteUI.allUsers = raw
+          .filter(u => (u && (u.is_active !== false)))
+          .filter(u => !['ADMIN','MANAGER'].includes(String(u.role || '').toUpperCase()))
+          .map(u => ({
+            id: String(u.id || ''),
+            username: String(u.username || ''),
+            display_name: String(u.display_name || ''),
+            role: String(u.role || ''),
+            position: String(u.position || u.role || ''),
+            site_name: String(u.site_name || ''),
+          }))
+          .filter(u => !!u.id);
+
+      } catch (e) {
+        list.innerHTML = `
+          <li class="px-6 py-8 text-center text-text-muted text-sm">
+            <i class="bi bi-exclamation-triangle text-2xl mb-2 opacity-40 block"></i>
+            Error cargando usuarios
+          </li>
+        `;
+        UI.toast(String(e.message || e), "error");
+      }
+    },
+
+    populateFilters: () => {
+      const siteSel = document.getElementById('invSite');
+      const roleSel = document.getElementById('invRole');
+
+      const sites = new Set();
+      const roles = new Set();
+
+      InviteUI.allUsers.forEach(u => {
+        if ((u.site_name || '').trim()) sites.add(u.site_name.trim());
+        if ((u.role || '').trim()) roles.add(u.role.trim());
+      });
+
+      const sitesArr = Array.from(sites).sort((a,b) => a.localeCompare(b));
+      const rolesArr = Array.from(roles).sort((a,b) => a.localeCompare(b));
+
+      sitesArr.forEach(s => {
+        const op = document.createElement('option');
+        op.value = s;
+        op.textContent = s;
+        siteSel.appendChild(op);
+      });
+
+      rolesArr.forEach(r => {
+        const op = document.createElement('option');
+        op.value = r;
+        op.textContent = r;
+        roleSel.appendChild(op);
+      });
+    },
+
+    applyFilters: () => {
+      const q = (document.getElementById('invSearch').value || '').trim().toLowerCase();
+      const site = (document.getElementById('invSite').value || '').trim();
+      const role = (document.getElementById('invRole').value || '').trim();
+      const onlyNotInv = !!document.getElementById('invOnlyNotInvited').checked;
+
+      InviteUI.filtered = InviteUI.allUsers.filter(u => {
+        if (site && (u.site_name || '') !== site) return false;
+        if (role && (u.role || '') !== role) return false;
+        if (onlyNotInv && InviteUI.invited.has(String(u.id))) return false;
+
+        if (!q) return true;
+
+        const hay = [
+          u.display_name, u.username, u.position, u.role, u.site_name
+        ].join(' ').toLowerCase();
+
+        return hay.includes(q);
+      });
+
+      document.getElementById('invShowingCount').textContent = String(InviteUI.filtered.length);
+      InviteUI.renderList();
+      InviteUI.updateSelectedCount();
+    },
+
+    renderList: () => {
+      const list = document.getElementById('inviteUsersList');
+
+      if (InviteUI.filtered.length === 0) {
+        list.innerHTML = `
+          <li class="px-6 py-10 text-center text-text-muted text-sm">
+            <i class="bi bi-person-x text-2xl mb-2 opacity-30 block"></i>
+            No hay resultados con esos filtros.
+          </li>
+        `;
+        return;
+      }
+
+      const html = InviteUI.filtered.map(u => {
+        const isInv = InviteUI.invited.has(String(u.id));
+        const isSel = InviteUI.selected.has(String(u.id));
+
+        const badge = isInv
+          ? `<span class="text-[10px] font-extrabold px-2 py-1 rounded-full bg-green-500/10 text-green-400 border border-green-500/20">INVITADO</span>`
+          : `<span class="text-[10px] font-extrabold px-2 py-1 rounded-full bg-dark-body text-text-muted border border-dark-border">NO INVITADO</span>`;
+
+        return `
+          <li class="px-5 py-3 flex items-center justify-between hover:bg-dark-body/40 transition-colors">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <input type="checkbox"
+                     class="accent-primary w-4 h-4"
+                     ${isSel ? 'checked' : ''}
+                     onchange="InviteUI.toggleSelect('${u.id}', this.checked)">
+              <div class="h-10 w-10 rounded-full bg-dark-body flex items-center justify-center text-xs font-bold text-primary border border-dark-border shadow-sm flex-none">
+                ${(u.display_name || u.username || '??').slice(0,2).toUpperCase()}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
+                  <p class="text-sm font-semibold text-text-main truncate">${escapeHtml(u.display_name || u.username)}</p>
+                  ${badge}
+                </div>
+                <p class="text-xs text-text-muted truncate">
+                  ${escapeHtml(u.position || u.role || '')}
+                  ${u.site_name ? ` • ${escapeHtml(u.site_name)}` : ''}
+                  ${u.username ? ` • ${escapeHtml(u.username)}` : ''}
+                </p>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 ml-3">
+              ${isInv ? `
+                <button class="px-3 py-1.5 rounded-lg text-xs font-bold bg-dark-card text-danger border border-danger/30 hover:bg-danger/10 transition-colors"
+                        onclick="InviteUI.uninviteOne('${u.id}','${escapeHtml(u.display_name || u.username)}')">
+                  <i class="bi bi-person-dash-fill mr-1"></i> Quitar
+                </button>
+              ` : `
+                <button class="px-3 py-1.5 rounded-lg text-xs font-bold bg-primary text-white hover:bg-primary-hover transition-colors shadow-lg shadow-primary/20"
+                        onclick="InviteUI.inviteOne('${u.id}','${escapeHtml(u.display_name || u.username)}')">
+                  <i class="bi bi-person-check-fill mr-1"></i> Invitar
+                </button>
+              `}
+            </div>
+          </li>
+        `;
+      }).join('');
+
+      list.innerHTML = html;
+    },
+
+    toggleSelect: (userId, checked) => {
+      const id = String(userId);
+      if (checked) InviteUI.selected.add(id);
+      else InviteUI.selected.delete(id);
+      InviteUI.updateSelectedCount();
+    },
+
+    selectAllVisible: () => {
+      InviteUI.filtered.forEach(u => InviteUI.selected.add(String(u.id)));
+      InviteUI.updateSelectedCount();
+      InviteUI.renderList();
+    },
+
+    clearSelection: () => {
+      InviteUI.selected.clear();
+      InviteUI.updateSelectedCount();
+      InviteUI.renderList();
+    },
+
+    updateSelectedCount: () => {
+      document.getElementById('invSelectedCount').textContent = String(InviteUI.selected.size);
+    },
+
+    inviteOne: async (userId, userName) => {
+      UI.confirm(
+        "Invitar",
+        `¿Invitar a ${userName}?`,
+        async () => {
+          await InviteUI._inviteIds([String(userId)]);
+        }
+      );
+    },
+
+    uninviteOne: async (userId, userName) => {
+      UI.confirm(
+        "Quitar invitación",
+        `¿Quitar invitación a ${userName}? (Se eliminará también su asistencia si la tenía)`,
+        async () => {
+          await InviteUI._uninviteIds([String(userId)]);
+        }
+      );
+    },
+
+    inviteSelected: async () => {
+      const ids = Array.from(InviteUI.selected);
+      if (ids.length === 0) return UI.toast("No hay seleccionados", "error");
+      UI.confirm(
+        "Invitar seleccionados",
+        `Vas a invitar ${ids.length} persona(s). ¿Continuar?`,
+        async () => {
+          await InviteUI._inviteIds(ids);
+        }
+      );
+    },
+
+    uninviteSelected: async () => {
+      const ids = Array.from(InviteUI.selected);
+      if (ids.length === 0) return UI.toast("No hay seleccionados", "error");
+      UI.confirm(
+        "Desinvitar seleccionados",
+        `Vas a quitar invitación a ${ids.length} persona(s) y borrar su asistencia si existe. ¿Continuar?`,
+        async () => {
+          await InviteUI._uninviteIds(ids);
+        }
+      );
+    },
+
+    _inviteIds: async (ids) => {
+      try {
+        const res = await fetch('/capacitaciones/admin/trainings/invite', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ training_id: TRAINING_ID, user_ids: ids })
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok) throw new Error(json.detail || 'Error invitando');
+
+        ids.forEach(id => InviteUI.invited.add(String(id)));
+        UI.toast("Invitaciones enviadas");
+        InviteUI.applyFilters(); // re-render
+      } catch (e) {
+        UI.toast(String(e.message || e), "error");
+      }
+    },
+
+    _uninviteIds: async (ids) => {
+      try {
+        const res = await fetch('/capacitaciones/admin/trainings/uninvite', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ training_id: TRAINING_ID, user_ids: ids })
+        });
+        const json = await res.json().catch(() => ({}));
+
+        if (!res.ok) throw new Error(json.detail || 'Error desinvitando');
+
+        ids.forEach(id => InviteUI.invited.delete(String(id)));
+        // si estaban seleccionados, los sacamos
+        ids.forEach(id => InviteUI.selected.delete(String(id)));
+
+        UI.toast("Invitaciones removidas");
+        InviteUI.applyFilters(); // re-render
+      } catch (e) {
+        UI.toast(String(e.message || e), "error");
+      }
+    }
+  };
+
+  // Helpers modal open/close
+  function openInviteModal(){ InviteUI.open(); }
+  function closeInviteModal(){ InviteUI.close(); }
+
+  // Simple escape (evita romper HTML si el nombre trae caracteres raros)
+  function escapeHtml(str) {
+    return String(str || '')
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'","&#039;");
+  }
+  {% endif %}
+</script>
+{% endblock %}

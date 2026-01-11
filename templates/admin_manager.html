@@ -1,0 +1,806 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+  .fade-in { animation: fadeIn .35s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px);} to { opacity: 1; transform: translateY(0);} }
+
+  /* Custom Scrollbar Dark */
+  .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .custom-scroll::-webkit-scrollbar-track { background: rgba(15,23,42,.6); }
+  .custom-scroll::-webkit-scrollbar-thumb { background: rgba(51,65,85,.95); border-radius: 6px; }
+  .custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(71,85,105,.95); }
+    .logo { height: 3rem; }
+
+  /* Modal */
+  .modal-backdrop { background: rgba(0,0,0,.55); backdrop-filter: blur(8px); }
+</style>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 fade-in">
+
+  <div class="md:flex md:items-center md:justify-between mb-8">
+    <div class="flex-1 min-w-0">
+      <h2 class="text-3xl font-extrabold tracking-tight text-text-main sm:text-4xl flex items-center gap-3">
+        <i class="bi bi-shield-lock-fill text-primary"></i>
+        <span class="block xl:inline">Panel de Administración</span>
+      </h2>
+      <p class="mt-2 text-sm text-text-muted max-w-2xl border-l-2 border-primary/50 pl-3">
+        Gestiona permisos de usuarios, sincroniza la base de datos de empleados y administra capacitaciones.
+      </p>
+    </div>
+
+    <div class="mt-6 md:mt-0 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+      <button onclick="syncUsers(this)"
+              class="group relative inline-flex items-center justify-center px-4 py-2.5 border border-dark-border rounded-xl text-sm font-bold text-text-muted bg-dark-card hover:text-white hover:border-primary/50 hover:bg-dark-body transition-all shadow-lg">
+        <i class="bi bi-arrow-repeat mr-2 group-hover:rotate-180 transition-transform duration-500"></i>
+        Sincronizar DB
+      </button>
+
+      <button onclick="openTrainingCreate()"
+              class="inline-flex items-center justify-center px-4 py-2.5 border border-transparent rounded-xl text-sm font-extrabold text-white bg-primary hover:bg-primary-hover shadow-lg shadow-primary/20 transition-all transform hover:-translate-y-0.5">
+        <i class="bi bi-plus-circle mr-2"></i>
+        Nueva capacitación
+      </button>
+
+      <a href="/capacitaciones/dashboard"
+         class="inline-flex items-center justify-center px-4 py-2.5 border border-dark-border rounded-xl text-sm font-bold text-text-main bg-dark-card hover:bg-dark-body transition-all shadow-lg">
+        <i class="bi bi-grid-1x2-fill mr-2"></i>
+        Dashboard
+      </a>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 gap-5 sm:grid-cols-3 mb-8">
+    <div class="bg-dark-card overflow-hidden shadow-lg shadow-black/20 rounded-2xl border border-dark-border group hover:border-primary/30 transition-colors">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0 bg-primary/10 rounded-xl p-3 border border-primary/20 group-hover:scale-110 transition-transform">
+            <i class="bi bi-people-fill text-primary text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-xs font-bold text-text-muted uppercase tracking-wider">Total Usuarios</dt>
+              <dd class="text-2xl font-bold text-text-main mt-1" id="statUsers">--</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="bg-dark-body/50 px-5 py-2 border-t border-dark-border">
+        <div class="text-xs text-text-muted flex items-center">
+          <span class="w-2 h-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
+          Base de datos activa
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-dark-card overflow-hidden shadow-lg shadow-black/20 rounded-2xl border border-dark-border group hover:border-red-500/30 transition-colors">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0 bg-red-500/10 rounded-xl p-3 border border-red-500/20 group-hover:scale-110 transition-transform">
+            <i class="bi bi-collection-play-fill text-red-400 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-xs font-bold text-text-muted uppercase tracking-wider">Capacitaciones</dt>
+              <dd class="text-2xl font-bold text-text-main mt-1" id="statTrainings">{{ trainings|length }}</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="bg-dark-body/50 px-5 py-2 border-t border-dark-border">
+        <div class="text-xs text-text-muted">
+          Gestión de contenido
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-dark-card overflow-hidden shadow-lg shadow-black/20 rounded-2xl border border-dark-border group hover:border-green-500/30 transition-colors">
+      <div class="p-5">
+        <div class="flex items-center">
+          <div class="flex-shrink-0 bg-green-500/10 rounded-xl p-3 border border-green-500/20 group-hover:scale-110 transition-transform">
+            <i class="bi bi-person-badge-fill text-green-400 text-2xl"></i>
+          </div>
+          <div class="ml-5 w-0 flex-1">
+            <dl>
+              <dt class="text-xs font-bold text-text-muted uppercase tracking-wider">Admins / Managers</dt>
+              <dd class="text-2xl font-bold text-text-main mt-1" id="statAdmins">--</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+      <div class="bg-dark-body/50 px-5 py-2 border-t border-dark-border">
+        <div class="text-xs text-text-muted flex items-center gap-2">
+          <i class="bi bi-shield-check text-green-400"></i>
+          Permisos visibles desde la API
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-dark-card shadow-lg shadow-black/20 rounded-2xl overflow-hidden border border-dark-border mb-8">
+    <div class="px-6 py-5 border-b border-dark-border bg-dark-body/30 flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div>
+        <h3 class="text-lg leading-6 font-bold text-text-main flex items-center gap-2">
+          <i class="bi bi-person-gear"></i> Gestión de Permisos
+        </h3>
+        <p class="text-xs text-text-muted mt-1">Busca empleados y asigna roles de administrador.</p>
+      </div>
+
+      <div class="relative w-full sm:w-80 group">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <i class="bi bi-search text-text-muted group-focus-within:text-primary transition-colors"></i>
+        </div>
+        <input type="text" id="userSearch" oninput="renderUsersFiltered()"
+               placeholder="Buscar por nombre, cargo, sede o rol..."
+               class="block w-full pl-10 bg-dark-body border border-dark-border rounded-xl text-text-main placeholder-text-muted/50 focus:ring-1 focus:ring-primary focus:border-primary sm:text-sm p-2.5 transition-all">
+      </div>
+    </div>
+
+    <div class="overflow-x-auto max-h-[520px] custom-scroll">
+      <table class="min-w-full divide-y divide-dark-border">
+        <thead class="bg-dark-body sticky top-0 z-10">
+          <tr>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-text-muted uppercase tracking-wider">Usuario</th>
+            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-text-muted uppercase tracking-wider">Cargo / Sede</th>
+            <th scope="col" class="px-6 py-3 text-center text-xs font-bold text-text-muted uppercase tracking-wider">Rol Actual</th>
+            <th scope="col" class="px-6 py-3 text-right text-xs font-bold text-text-muted uppercase tracking-wider">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="bg-dark-card divide-y divide-dark-border" id="usersTableBody">
+          </tbody>
+      </table>
+
+      <div id="noUsersFound" class="hidden px-6 py-12 text-center text-text-muted">
+        <i class="bi bi-search text-3xl mb-3 block opacity-20"></i>
+        <p>No se encontraron usuarios con ese criterio.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-dark-card shadow-lg shadow-black/20 rounded-2xl overflow-hidden border border-dark-border">
+    <div class="px-6 py-4 border-b border-dark-border bg-dark-body/30 flex items-center justify-between gap-4">
+      <div>
+        <h3 class="text-lg leading-6 font-bold text-text-main flex items-center gap-2">
+          <i class="bi bi-list-check text-primary"></i> Capacitaciones
+        </h3>
+        <p class="text-xs text-text-muted mt-1">Crea, edita, elimina y abre el detalle para invitar usuarios y subir material.</p>
+      </div>
+
+      <button onclick="openTrainingCreate()"
+              class="inline-flex items-center justify-center px-4 py-2 border border-transparent rounded-xl text-xs font-extrabold text-white bg-primary hover:bg-primary-hover transition-all shadow-lg shadow-primary/20">
+        <i class="bi bi-plus-circle mr-2"></i> Nueva
+      </button>
+    </div>
+
+    <div class="overflow-x-auto custom-scroll">
+      <table class="min-w-full divide-y divide-dark-border">
+        <thead class="bg-dark-body">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-bold text-text-muted uppercase tracking-wider">Estado</th>
+            <th class="px-6 py-3 text-left text-xs font-bold text-text-muted uppercase tracking-wider">Título</th>
+            <th class="px-6 py-3 text-left text-xs font-bold text-text-muted uppercase tracking-wider">Fecha</th>
+            <th class="px-6 py-3 text-right text-xs font-bold text-text-muted uppercase tracking-wider">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="bg-dark-card divide-y divide-dark-border">
+          {% for t in trainings %}
+          <tr class="hover:bg-dark-body/50 transition-colors"
+              data-tid="{{ t.id }}"
+              data-title="{{ (t.title or '')|e }}"
+              data-thematic="{{ (t.thematic or '')|e }}"
+              data-description="{{ (t.description or '')|e }}"
+              data-status="{{ (t.status or 'PROGRAMADA')|e }}"
+              data-start="{{ (t.start_ts or 0) }}"
+              data-end="{{ (t.end_ts or 0) }}"
+            
+              data-meet-required="{{ '1' if t.meet_required else '0' }}"
+              data-meet-url="{{ (t.meet_url or '')|e }}"
+          >
+            <td class="px-6 py-4 whitespace-nowrap">
+              <span class="px-2.5 py-1 inline-flex text-[10px] leading-4 font-bold rounded uppercase border
+                {% if t.status == 'PROGRAMADA' %}bg-blue-500/10 text-blue-400 border-blue-500/20
+                {% elif t.status == 'COMPLETADA' %}bg-green-500/10 text-green-400 border-green-500/20
+                {% elif t.status == 'CANCELADA' %}bg-red-500/10 text-red-400 border-red-500/20
+                {% elif t.status == 'APLAZADA' %}bg-yellow-500/10 text-yellow-300 border-yellow-500/20
+                {% else %}bg-gray-500/10 text-gray-400 border-gray-500/20{% endif %}">
+                {{ t.status }}
+              </span>
+            </td>
+
+            <td class="px-6 py-4 text-sm text-text-main font-extrabold">
+              {{ t.title }}
+              {% if t.thematic %}
+                <div class="text-xs text-text-muted font-medium mt-1">
+                  <i class="bi bi-tag mr-1 opacity-70"></i> {{ t.thematic }}
+                </div>
+              {% endif %}
+            </td>
+
+            <td class="px-6 py-4 text-sm text-text-muted font-mono js-date-short" data-ts="{{ t.start_ts }}"></td>
+
+            <td class="px-6 py-4 text-right text-sm font-medium whitespace-nowrap">
+              <a href="/capacitaciones/t/{{ t.id }}"
+                 class="inline-flex items-center justify-center px-3 py-2 rounded-xl border border-dark-border bg-dark-body/40 hover:bg-dark-body text-text-main transition-all mr-2"
+                 title="Abrir detalle">
+                <i class="bi bi-box-arrow-up-right"></i>
+              </a>
+
+              <button onclick="openTrainingEdit('{{ t.id }}')"
+                      class="inline-flex items-center justify-center px-3 py-2 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary hover:text-white transition-all mr-2"
+                      title="Editar">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+
+              <button onclick="deleteTraining('{{ t.id }}', '{{ (t.title or '')|e }}')"
+                      class="inline-flex items-center justify-center px-3 py-2 rounded-xl border border-red-500/30 bg-red-500/10 hover:bg-red-500/20 text-red-400 hover:text-white transition-all"
+                      title="Eliminar">
+                <i class="bi bi-trash3"></i>
+              </button>
+            </td>
+          </tr>
+          {% else %}
+          <tr>
+            <td colspan="4" class="px-6 py-12 text-center text-text-muted">
+              <i class="bi bi-inboxes text-3xl mb-3 block opacity-20"></i>
+              Aún no hay capacitaciones. Crea la primera con “Nueva capacitación”.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toastContainer" class="fixed bottom-6 right-6 z-[200] flex flex-col gap-3 pointer-events-none"></div>
+
+<div id="trainingModal" class="fixed inset-0 z-[180] hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+  <div class="absolute inset-0 modal-backdrop transition-opacity" onclick="closeTrainingModal()"></div>
+
+  <div class="fixed inset-0 z-10 w-screen overflow-y-auto">
+    <div class="flex min-h-full items-center justify-center p-4 text-center sm:p-0">
+
+      <div class="relative transform overflow-hidden rounded-2xl bg-dark-card border border-dark-border text-left shadow-2xl shadow-black/40 transition-all w-full max-w-3xl flex flex-col max-h-[90vh]">
+
+        <div class="px-6 py-4 bg-dark-body/40 border-b border-dark-border flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2">
+            <i class="bi bi-collection-play-fill text-primary"></i>
+            <div>
+              <div class="text-text-main font-extrabold" id="trainingModalTitle">Nueva capacitación</div>
+              <div class="text-xs text-text-muted">Se generará un código de asistencia al crear.</div>
+            </div>
+          </div>
+
+          <button onclick="closeTrainingModal()"
+                  class="w-9 h-9 rounded-xl border border-dark-border bg-dark-body/40 hover:bg-dark-body text-text-main transition-all flex items-center justify-center">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+
+        <div class="p-6 overflow-y-auto custom-scroll">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <input type="hidden" id="training_id" value="">
+
+            <div class="sm:col-span-2">
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Título *</label>
+              <input id="title" type="text"
+                     class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary"
+                     placeholder="Ej: Inducción - Manipulación de alimentos">
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Temática</label>
+              <input id="thematic" type="text"
+                     class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary"
+                     placeholder="Ej: Seguridad, Cocina, Servicio, Operaciones...">
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Descripción</label>
+              <textarea id="description" rows="3"
+                        class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary"
+                        placeholder="Resumen rápido de la capacitación..."></textarea>
+            </div>
+
+           
+            <div>
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Estado</label>
+              <select id="status"
+                      class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary">
+                <option value="PROGRAMADA">PROGRAMADA</option>
+                <option value="APLAZADA">APLAZADA</option>
+                <option value="CANCELADA">CANCELADA</option>
+                <option value="COMPLETADA">COMPLETADA</option>
+              </select>
+            </div>
+
+            <div>
+            
+            </div>
+
+            <div>
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Inicio</label>
+              <input id="start_dt" type="datetime-local"
+                     class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary">
+              <div class="text-[11px] text-text-muted mt-2">Se guarda como timestamp (segundos).</div>
+            </div>
+
+            <div>
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Fin</label>
+              <input id="end_dt" type="datetime-local"
+                     class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary">
+            </div>
+
+            <div class="sm:col-span-2 flex items-center justify-between gap-3 p-4 rounded-2xl border border-dark-border bg-dark-body/30">
+              <div>
+                <div class="text-sm font-extrabold text-text-main flex items-center gap-2">
+                  <i class="bi bi-camera-video text-primary"></i>
+                  Meet
+                </div>
+                <div class="text-xs text-text-muted">Puedes marcar como requerido y/o guardar el enlace.</div>
+              </div>
+
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input id="meet_required" type="checkbox" class="accent-primary w-4 h-4">
+                <span class="text-sm font-bold text-text-main">Requerido</span>
+              </label>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">URL Meet</label>
+              <input id="meet_url" type="text"
+                     class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary"
+                     placeholder="https://meet.google.com/... (opcional)">
+            </div>
+
+            <div class="sm:col-span-2" id="codeLengthWrap">
+              <label class="text-xs font-bold text-text-muted uppercase tracking-wider">Longitud del código de asistencia</label>
+              <input id="code_length" type="number" min="4" max="10" value="6"
+                     class="mt-2 w-full bg-dark-body border border-dark-border rounded-xl text-text-main p-3 focus:ring-1 focus:ring-primary focus:border-primary">
+              <div class="text-[11px] text-text-muted mt-2">Solo aplica al crear.</div>
+            </div>
+
+            <div class="sm:col-span-2 hidden" id="createdCodeBox">
+              <div class="p-4 rounded-2xl border border-primary/30 bg-primary/10">
+                <div class="text-sm font-extrabold text-text-main flex items-center gap-2">
+                  <i class="bi bi-key-fill text-primary"></i> Código de asistencia generado
+                </div>
+                <div class="mt-2 flex items-center justify-between gap-3">
+                  <div class="font-mono text-2xl text-primary font-black" id="createdCode">------</div>
+                  <button onclick="copyCreatedCode()"
+                          class="px-4 py-2 rounded-xl border border-primary/30 bg-dark-body/40 hover:bg-dark-body text-text-main font-bold text-xs transition-all">
+                    <i class="bi bi-clipboard mr-2"></i> Copiar
+                  </button>
+                </div>
+                <div class="text-xs text-text-muted mt-2">Se muestra solo una vez. Guárdalo y compártelo en la capacitación.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="px-6 py-4 bg-dark-body/40 border-t border-dark-border flex items-center justify-between gap-3 shrink-0">
+          <button onclick="closeTrainingModal()"
+                  class="px-4 py-2.5 rounded-xl border border-dark-border bg-dark-card hover:bg-dark-body text-text-main font-bold text-sm transition-all">
+            Cancelar
+          </button>
+
+          <button id="btnSaveTraining" onclick="saveTraining()"
+                  class="px-5 py-2.5 rounded-xl border border-transparent bg-primary hover:bg-primary-hover text-white font-extrabold text-sm transition-all shadow-lg shadow-primary/20">
+            <i class="bi bi-save2 mr-2"></i> Guardar
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ===== Toast =====
+  function showToast(msg, type='success') {
+    const container = document.getElementById('toastContainer');
+    const toast = document.createElement('div');
+
+    const bgColor = type === 'success' ? 'bg-dark-card border-green-500/30' : 'bg-dark-card border-red-500/30';
+    const iconColor = type === 'success' ? 'text-green-400' : 'text-red-400';
+    const icon = type === 'success' ? '<i class="bi bi-check-circle-fill"></i>' : '<i class="bi bi-exclamation-triangle-fill"></i>';
+
+    toast.className = `pointer-events-auto transform transition-all duration-500 translate-y-10 opacity-0
+      ${bgColor} border text-text-main shadow-2xl rounded-xl p-4 flex items-center gap-4 min-w-[320px] backdrop-blur-md`;
+
+    toast.innerHTML = `<div class="text-xl ${iconColor}">${icon}</div><div class="font-bold text-sm">${msg}</div>`;
+
+    container.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.remove('translate-y-10', 'opacity-0'));
+    setTimeout(() => {
+      toast.classList.add('translate-y-10', 'opacity-0');
+      setTimeout(() => toast.remove(), 500);
+    }, 3500);
+  }
+
+  // ===== Dates =====
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll('.js-date-short').forEach(el => {
+      const ts = parseFloat(el.getAttribute('data-ts')) * 1000;
+      if(ts > 0) {
+        const d = new Date(ts);
+        el.textContent = d.toLocaleDateString('es-CO', {
+          day:'numeric', month:'short', year:'numeric',
+          hour:'2-digit', minute:'2-digit'
+        });
+      } else {
+        el.textContent = "--";
+      }
+    });
+  });
+
+  // ===== API helper =====
+  async function apiFetch(url, options={}) {
+    const res = await fetch(url, {
+      credentials: 'same-origin',
+      ...options
+    });
+    let json = null;
+    try { json = await res.json(); } catch(e) {}
+    return { res, json };
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replaceAll('&','&amp;')
+      .replaceAll('<','&lt;')
+      .replaceAll('>','&gt;')
+      .replaceAll('"','&quot;')
+      .replaceAll("'","&#039;");
+  }
+
+  // ===== Users: load from API to show admins too =====
+  let USERS_ALL = [];
+  const CURRENT_USER_ID = "{{ user.id }}";
+
+  async function loadUsers() {
+    const {res, json} = await apiFetch('/capacitaciones/admin/users', { method: 'GET' });
+    if(!res.ok) {
+      showToast((json && json.detail) ? json.detail : 'No se pudieron cargar los usuarios', 'error');
+      return;
+    }
+    USERS_ALL = (json.users || []).filter(u => u && (u.is_active !== false));
+    // stats
+    document.getElementById('statUsers').textContent = USERS_ALL.length;
+    const admins = USERS_ALL.filter(u => ['ADMIN','MANAGER'].includes(String(u.role||'').toUpperCase()));
+    document.getElementById('statAdmins').textContent = admins.length;
+
+    renderUsersFiltered();
+  }
+
+  function roleBadge(role) {
+    const r = String(role || '').toUpperCase();
+    if(['ADMIN','MANAGER'].includes(r)) {
+      return `
+        <span class="px-3 py-1 inline-flex text-[10px] font-extrabold rounded-full bg-primary/10 text-primary border border-primary/20 shadow-[0_0_10px_rgba(139,92,246,0.2)]">
+          <i class="bi bi-shield-fill mr-1.5"></i> ADMIN
+        </span>`;
+    }
+    return `<span class="px-3 py-1 inline-flex text-[10px] font-bold rounded-full bg-dark-body text-text-muted border border-dark-border">EMPLEADO</span>`;
+  }
+
+  function renderUsersFiltered() {
+    const term = (document.getElementById('userSearch').value || '').toLowerCase().trim();
+    const filtered = USERS_ALL.filter(u => {
+      const dn = String(u.display_name||'').toLowerCase();
+      const un = String(u.username||'').toLowerCase();
+      const pos = String(u.position||'').toLowerCase();
+      const site = String(u.site_name||'').toLowerCase();
+      const role = String(u.role||'').toLowerCase();
+      return !term || dn.includes(term) || un.includes(term) || pos.includes(term) || site.includes(term) || role.includes(term);
+    });
+
+    const tbody = document.getElementById('usersTableBody');
+    tbody.innerHTML = filtered.map(u => {
+      const displayName = escapeHtml(u.display_name || u.username || '');
+      const username = escapeHtml(u.username || '');
+      const position = escapeHtml(u.position || '');
+      const site = escapeHtml(u.site_name || '');
+      const role = String(u.role || 'EMPLEADO').toUpperCase();
+      const initials = escapeHtml(String(displayName).slice(0,2).toUpperCase());
+      const isMe = String(u.id) === String(CURRENT_USER_ID);
+
+      let actions = '';
+      if(isMe) {
+        actions = `<span class="text-text-muted/50 italic text-xs px-3 py-1 border border-transparent">Tú</span>`;
+      } else {
+        if(['ADMIN','MANAGER'].includes(role)) {
+          actions = `
+            <button onclick="changeRole('${escapeHtml(u.id)}', '${escapeHtml(displayName)}', 'EMPLEADO')"
+              class="opacity-90 text-red-400 hover:text-white hover:bg-red-500/20 border border-transparent hover:border-red-500/40 px-3 py-1.5 rounded-lg transition-all text-xs font-bold"
+              title="Quitar permisos de administrador">
+              <i class="bi bi-arrow-down-circle mr-1"></i> Degradar
+            </button>`;
+        } else {
+          actions = `
+            <button onclick="changeRole('${escapeHtml(u.id)}', '${escapeHtml(displayName)}', 'MANAGER')"
+              class="opacity-90 text-primary hover:text-white hover:bg-primary/20 border border-transparent hover:border-primary/40 px-3 py-1.5 rounded-lg transition-all text-xs font-bold"
+              title="Dar permisos de administrador">
+              <i class="bi bi-arrow-up-circle mr-1"></i> Hacer Admin
+            </button>`;
+        }
+      }
+
+      return `
+        <tr class="hover:bg-dark-body/50 transition-colors user-row group">
+          <td class="px-6 py-4 whitespace-nowrap">
+            <div class="flex items-center">
+              <div class="flex-shrink-0 h-10 w-10">
+                <div class="h-10 w-10 rounded-full bg-dark-body border border-dark-border flex items-center justify-center text-primary font-bold shadow-inner">
+                  ${initials}
+                </div>
+              </div>
+              <div class="ml-4">
+                <div class="text-sm font-bold text-text-main">${displayName}</div>
+                <div class="text-xs text-text-muted font-mono">${username}</div>
+              </div>
+            </div>
+          </td>
+
+          <td class="px-6 py-4 whitespace-nowrap">
+            <div class="text-sm text-text-main flex items-center gap-1">
+              <i class="bi bi-briefcase text-text-muted text-xs"></i> ${position || '<span class="text-text-muted">--</span>'}
+            </div>
+            <div class="text-xs text-text-muted mt-1 flex items-center gap-1">
+              <i class="bi bi-geo-alt text-text-muted text-xs"></i> ${site || '<span class="text-text-muted">--</span>'}
+            </div>
+          </td>
+
+          <td class="px-6 py-4 whitespace-nowrap text-center">
+            ${roleBadge(role)}
+          </td>
+
+          <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+            ${actions}
+          </td>
+        </tr>`;
+    }).join('');
+
+    const noData = document.getElementById('noUsersFound');
+    if(filtered.length) noData.classList.add('hidden');
+    else noData.classList.remove('hidden');
+  }
+
+  // ===== Actions: Sync users =====
+  async function syncUsers(btn) {
+    const originalHtml = btn.innerHTML;
+    btn.innerHTML = '<span class="inline-block animate-spin mr-2"><i class="bi bi-arrow-repeat"></i></span> Sincronizando...';
+    btn.disabled = true;
+
+    try {
+      const {res, json} = await apiFetch('/capacitaciones/admin/sync_users', { method: 'POST' });
+      if(res.ok) {
+        const s = (json && json.sync) ? json.sync : {};
+        const added = s.added || 0;
+        const updated = s.updated || 0;
+        const removed = s.removed || 0;
+        showToast(`Sincronización completa. +${added} nuevos, ${updated} actualizados, ${removed} desactivados.`);
+        await loadUsers();
+      } else {
+        showToast((json && json.detail) ? json.detail : 'Error en la sincronización', 'error');
+      }
+    } catch(e) {
+      showToast('Error de conexión', 'error');
+    } finally {
+      btn.innerHTML = originalHtml;
+      btn.disabled = false;
+    }
+  }
+
+  // ===== Actions: Change role =====
+  async function changeRole(userId, userName, newRole) {
+    const actionText = newRole === 'MANAGER' ? 'HACER ADMINISTRADOR' : 'QUITAR PERMISOS DE ADMIN';
+    if(!confirm(`¿Estás seguro de ${actionText} a ${userName}?`)) return;
+
+    try {
+      const {res, json} = await apiFetch('/capacitaciones/admin/users/set_role', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ user_id: userId, role: newRole, lock_role: true })
+      });
+
+      if(res.ok) {
+        showToast(`Permisos actualizados para ${userName}`);
+        await loadUsers();
+      } else {
+        showToast((json && json.detail) ? json.detail : 'Error al cambiar rol', 'error');
+      }
+    } catch(e) {
+      showToast('Error de conexión', 'error');
+    }
+  }
+
+  // ===== Training modal =====
+  function openTrainingCreate() {
+    document.getElementById('trainingModalTitle').textContent = 'Nueva capacitación';
+    document.getElementById('training_id').value = '';
+    document.getElementById('title').value = '';
+    document.getElementById('thematic').value = '';
+    document.getElementById('description').value = '';
+    document.getElementById('status').value = 'PROGRAMADA';
+  
+    document.getElementById('start_dt').value = '';
+    document.getElementById('end_dt').value = '';
+    document.getElementById('meet_required').checked = false;
+    document.getElementById('meet_url').value = '';
+    document.getElementById('code_length').value = 6;
+
+    document.getElementById('createdCodeBox').classList.add('hidden');
+    document.getElementById('codeLengthWrap').classList.remove('hidden');
+
+    document.getElementById('btnSaveTraining').innerHTML = '<i class="bi bi-save2 mr-2"></i> Crear';
+    document.getElementById('trainingModal').classList.remove('hidden');
+  }
+
+  function openTrainingEdit(trainingId) {
+    const row = document.querySelector(`tr[data-tid="${CSS.escape(trainingId)}"]`);
+    if(!row) {
+      showToast('No se encontró la capacitación para editar', 'error');
+      return;
+    }
+
+    document.getElementById('trainingModalTitle').textContent = 'Editar capacitación';
+    document.getElementById('training_id').value = trainingId;
+
+    document.getElementById('title').value = row.dataset.title || '';
+    document.getElementById('thematic').value = row.dataset.thematic || '';
+    document.getElementById('description').value = row.dataset.description || '';
+
+    document.getElementById('status').value = row.dataset.status || 'PROGRAMADA';
+
+    const start = parseFloat(row.dataset.start || '0') * 1000;
+    const end = parseFloat(row.dataset.end || '0') * 1000;
+    document.getElementById('start_dt').value = start > 0 ? toDatetimeLocal(new Date(start)) : '';
+    document.getElementById('end_dt').value = end > 0 ? toDatetimeLocal(new Date(end)) : '';
+
+    document.getElementById('meet_required').checked = (row.dataset.meetRequired === '1');
+    document.getElementById('meet_url').value = row.dataset.meetUrl || '';
+
+    document.getElementById('createdCodeBox').classList.add('hidden');
+    document.getElementById('codeLengthWrap').classList.add('hidden');
+
+    document.getElementById('btnSaveTraining').innerHTML = '<i class="bi bi-save2 mr-2"></i> Guardar cambios';
+    document.getElementById('trainingModal').classList.remove('hidden');
+  }
+
+  function closeTrainingModal() {
+    document.getElementById('trainingModal').classList.add('hidden');
+  }
+
+  function toDatetimeLocal(d) {
+    // YYYY-MM-DDTHH:mm (para input datetime-local)
+    const pad = (n) => String(n).padStart(2,'0');
+    const yyyy = d.getFullYear();
+    const mm = pad(d.getMonth()+1);
+    const dd = pad(d.getDate());
+    const hh = pad(d.getHours());
+    const mi = pad(d.getMinutes());
+    return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
+  }
+
+  function parseDatetimeLocalToTsSeconds(v) {
+    // El input datetime-local se interpreta en timezone local del navegador (Bogotá normalmente).
+    if(!v) return 0;
+    const ms = new Date(v).getTime();
+    return ms ? Math.floor(ms/1000) : 0;
+  }
+
+  function splitTopics(text) {
+    return (text || '')
+      .split('\n')
+      .map(s => s.trim())
+      .filter(Boolean);
+  }
+
+  async function saveTraining() {
+    const id = (document.getElementById('training_id').value || '').trim();
+    const isEdit = !!id;
+
+    const payload = {
+      title: (document.getElementById('title').value || '').trim(),
+      thematic: (document.getElementById('thematic').value || '').trim(),
+      description: (document.getElementById('description').value || '').trim(),
+      status: (document.getElementById('status').value || 'PROGRAMADA').trim().toUpperCase(),
+      start_ts: parseDatetimeLocalToTsSeconds(document.getElementById('start_dt').value),
+      end_ts: parseDatetimeLocalToTsSeconds(document.getElementById('end_dt').value),
+      meet_required: !!document.getElementById('meet_required').checked,
+      meet_url: (document.getElementById('meet_url').value || '').trim(),
+    };
+
+    if(!payload.title) {
+      showToast('El título es obligatorio', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('btnSaveTraining');
+    const old = btn.innerHTML;
+    btn.innerHTML = '<span class="inline-block animate-spin mr-2"><i class="bi bi-arrow-repeat"></i></span> Guardando...';
+    btn.disabled = true;
+
+    try {
+      let url = '/capacitaciones/admin/trainings/create';
+      if(isEdit) {
+        url = '/capacitaciones/admin/trainings/update';
+        payload.training_id = id;
+      } else {
+        payload.code_length = parseInt(document.getElementById('code_length').value || '6', 10) || 6;
+      }
+
+      const {res, json} = await apiFetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+
+      if(!res.ok) {
+        showToast((json && json.detail) ? json.detail : 'No se pudo guardar', 'error');
+        return;
+      }
+
+      if(!isEdit) {
+        // Mostrar código (solo viene al crear)
+        const code = (json && json.attendance_code) ? String(json.attendance_code) : '';
+        if(code) {
+          document.getElementById('createdCode').textContent = code;
+          document.getElementById('createdCodeBox').classList.remove('hidden');
+          showToast('Capacitación creada. Guarda el código de asistencia.');
+        } else {
+          showToast('Capacitación creada.');
+        }
+        // recarga para reflejar en tabla
+        setTimeout(() => location.reload(), 1200);
+      } else {
+        showToast('Capacitación actualizada');
+        setTimeout(() => location.reload(), 800);
+      }
+    } catch(e) {
+      showToast('Error de conexión', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = old;
+    }
+  }
+
+  function copyCreatedCode() {
+    const code = document.getElementById('createdCode').textContent || '';
+    if(!code) return;
+    navigator.clipboard.writeText(code).then(() => {
+      showToast('Código copiado');
+    }).catch(() => {
+      showToast('No se pudo copiar', 'error');
+    });
+  }
+
+  async function deleteTraining(trainingId, title) {
+    if(!confirm(`¿Eliminar la capacitación "${title}"? Esto también elimina adjuntos guardados.`)) return;
+
+    try {
+      const {res, json} = await apiFetch('/capacitaciones/admin/trainings/delete', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ training_id: trainingId })
+      });
+
+      if(res.ok) {
+        showToast('Capacitación eliminada');
+        setTimeout(() => location.reload(), 700);
+      } else {
+        showToast((json && json.detail) ? json.detail : 'No se pudo eliminar', 'error');
+      }
+    } catch(e) {
+      showToast('Error de conexión', 'error');
+    }
+  }
+
+  // init
+  document.addEventListener('DOMContentLoaded', () => {
+    loadUsers();
+  });
+</script>
+
+{% endblock %}

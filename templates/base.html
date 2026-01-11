@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SalchiManager - Capacitaciones</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        // Paleta extraída del diseño "Video Player"
+                        dark: {
+                            body: '#0f172a',    // --bg-body
+                            card: '#1e293b',    // --bg-card
+                            border: '#334155',  // --border
+                        },
+                        primary: {
+                            DEFAULT: '#8b5cf6', // --primary (Violeta)
+                            hover: '#7c3aed',   // --primary-hover
+                        },
+                        text: {
+                            main: '#f8fafc',    // --text-main
+                            muted: '#94a3b8',   // --text-muted
+                        },
+                        danger: {
+                            DEFAULT: '#ef4444',
+                            soft: 'rgba(239, 68, 68, 0.15)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        /* Estilos base para scrollbars y detalles finos */
+        body {
+            background-color: #0f172a; /* Fallback */
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+    </style>
+</head>
+<body class="bg-dark-body text-text-main font-sans min-h-screen flex flex-col antialiased">
+
+    {% if request.url.path != '/capacitaciones/login' %}
+    <nav class="border-b border-dark-border bg-dark-body/95 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-8">
+                    <a href="/capacitaciones/dashboard" class="flex-shrink-0 flex items-center gap-3 hover:opacity-90 transition-opacity">
+          <img class="logo" src="https://gestion.salchimonster.com/images/logo.png" alt="">
+                        <span class="font-bold text-xl tracking-tight text-white">
+                            Capacitaciones<span class="text-primary"> Monster</span>
+                        </span>
+                    </a>
+                    
+                    <div class="hidden sm:flex sm:items-center sm:space-x-2">
+                        <a href="/capacitaciones/dashboard" 
+                           class="px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-200 
+                           hover:bg-primary/10 hover:text-white hover:border-primary/30 border border-transparent
+                           {% if request.url.path == '/capacitaciones/dashboard' %}bg-primary/10 text-primary border-primary/30{% else %}text-text-muted{% endif %}">
+                            <i class="bi bi-collection-play mr-2"></i> Mis Capacitaciones
+                        </a>
+
+                        {% if is_admin %}
+                        <a href="/capacitaciones/admin/manager" 
+                           class="px-3 py-2 rounded-lg text-sm font-medium text-text-muted hover:bg-primary/10 hover:text-white hover:border-primary/30 border border-transparent transition-colors duration-200">
+                            <i class="bi bi-shield-lock mr-2"></i> Panel Admin
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    {% if user %}
+                    <div class="hidden md:flex items-center gap-2 text-sm text-text-muted">
+                        <span class="w-8 h-8 rounded-full bg-dark-card border border-dark-border flex items-center justify-center text-primary font-bold">
+                            {{ user.display_name[0] if user.display_name else 'U' }}
+                        </span>
+                        <span>Hola, <b class="text-text-main">{{ user.display_name }}</b></span>
+                    </div>
+
+                    <a href="/capacitaciones/logout" 
+                       class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold text-danger bg-danger-soft border border-red-500/20 hover:bg-red-500/20 hover:border-red-500/40 transition-all duration-200"
+                       title="Cerrar sesión">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span class="hidden sm:inline">Salir</span>
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <main class="flex-grow container mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="border-t border-dark-border mt-auto py-6 bg-dark-body">
+        <div class="text-center text-text-muted text-sm">
+            <p>&copy; {{ 2026 }} <span class="text-text-main font-semibold">Salchimonster</span>. Todos los derechos reservados.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Formatear fechas automáticamente
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.js-date').forEach(el => {
+                const ts = parseFloat(el.getAttribute('data-ts'));
+                if (ts > 0) {
+                    const date = new Date(ts * 1000);
+                    // Formato más corto y moderno
+                    el.textContent = date.toLocaleDateString('es-CO', { 
+                        day: 'numeric', month: 'short', year: 'numeric'
+                    });
+                } else {
+                    el.textContent = 'Pendiente';
+                }
+            });
+        });
+
+        // Helper para Toast/Alerts (Estilizado oscuro si quisieras implementarlo custom)
+        function showAlert(msg, type='success') {
+            alert(msg); 
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
