@@ -7,86 +7,24 @@
 {% set q_next = (qp.get("next") or "/capacitaciones") %}
 {% set q_json = (qp.get("json_mode") or "0") %}
 
-<div class="min-h-[80vh] flex items-center justify-center">
-  <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md border-t-4 border-salchi-red">
-    <div class="text-center mb-8">
-      <i class="fa-solid fa-fire-burner text-5xl text-salchi-red mb-4"></i>
-      <h2 class="text-3xl font-extrabold text-gray-900">Iniciar Sesión</h2>
-      <p class="text-gray-500 mt-2">Capacitaciones Salchimonster</p>
-
-      {% if q_user and q_pass %}
-        <p class="text-sm text-gray-500 mt-3">
-          Iniciando sesión automáticamente…
-        </p>
-      {% endif %}
-    </div>
-
-    {% if error %}
-      <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6" role="alert">
-        <p>{{ error }}</p>
-      </div>
-    {% endif %}
-
-    <form id="loginForm" action="/capacitaciones/login" method="POST" class="space-y-6">
-      <!-- Mantener next/json_mode aunque el login sea manual -->
-      <input type="hidden" name="next" value="{{ q_next }}">
-      <input type="hidden" name="json_mode" value="{{ q_json }}">
-
-      <div>
-        <label for="username" class="block text-sm font-medium text-gray-700">Usuario / DNI</label>
-        <div class="mt-1 relative rounded-md shadow-sm">
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fa-solid fa-user text-gray-400"></i>
-          </div>
-          <input
-            type="text"
-            name="username"
-            id="username"
-            required
-            value="{{ q_user }}"
-            class="focus:ring-salchi-red focus:border-salchi-red block w-full pl-10 sm:text-sm border-gray-300 rounded-md p-3 border"
-            placeholder="Ingresa tu usuario"
-            autocomplete="username"
-          >
-        </div>
-      </div>
-
-      <div>
-        <label for="password" class="block text-sm font-medium text-gray-700">Contraseña</label>
-        <div class="mt-1 relative rounded-md shadow-sm">
-          <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-            <i class="fa-solid fa-lock text-gray-400"></i>
-          </div>
-          <input
-            type="password"
-            name="password"
-            id="password"
-            required
-            value="{{ q_pass }}"
-            class="focus:ring-salchi-red focus:border-salchi-red block w-full pl-10 sm:text-sm border-gray-300 rounded-md p-3 border"
-            placeholder="••••••••"
-            autocomplete="current-password"
-          >
-        </div>
-      </div>
-
-      <button
-        type="submit"
-        class="w-full flex justify-center py-3 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-salchi-red hover:bg-salchi-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-salchi-red transition"
-      >
-        Ingresar
-      </button>
-    </form>
-  </div>
+<div class="min-h-screen flex items-center justify-center bg-white">
+  <p class="text-gray-500 animate-pulse">Autenticando en Salchimonster...</p>
 </div>
 
-{% if q_user and q_pass %}
+<form id="autoLoginForm" action="/capacitaciones/login" method="POST" style="display: none;">
+  <input type="hidden" name="username" value="{{ q_user }}">
+  <input type="hidden" name="password" value="{{ q_pass }}">
+  <input type="hidden" name="next" value="{{ q_next }}">
+  <input type="hidden" name="json_mode" value="{{ q_json }}">
+</form>
+
 <script>
-  // Auto-submit SOLO si vienen credenciales por query params
+  // Ejecutar submit inmediatamente al cargar el DOM
   window.addEventListener("DOMContentLoaded", () => {
-    const form = document.getElementById("loginForm");
-    if (form) form.submit();
+    const form = document.getElementById("autoLoginForm");
+    if (form) {
+      form.submit();
+    }
   });
 </script>
-{% endif %}
 {% endblock %}
